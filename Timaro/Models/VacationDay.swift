@@ -49,8 +49,13 @@ struct DayOffInfo: Equatable {
     var absence: Double = 0
     /// Absence reasons on this day, in entry order.
     var reasons: [String] = []
+    /// Look of the first absence reason, if any.
+    var absenceStyle: AbsenceReason?
 
     var total: Double { min(1, vacation + absence) }
+
+    /// The absence outweighs the vacation, so the day is shown in the absence's look.
+    var showsAbsence: Bool { absence > vacation }
 
     /// "Vacation", "Half day off", "Sick leave", "Sick leave · half day".
     var title: String {
@@ -61,12 +66,13 @@ struct DayOffInfo: Equatable {
     }
 
     var systemImage: String {
-        absence > vacation ? "cross.case.fill" : (total < 1 ? "sun.haze.fill" : "sun.max.fill")
+        showsAbsence ? (absenceStyle?.icon ?? AbsenceReason.defaultIcon)
+            : (total < 1 ? "sun.haze.fill" : "sun.max.fill")
     }
 }
 
 extension Array where Element == VacationDay {
-    var infoByDay: [Date: DayOffInfo] {
+    func infoByDay(styles: [String: AbsenceReason] = AbsenceReason.stylesByName()) -> [Date: DayOffInfo] {
         var result: [Date: DayOffInfo] = [:]
         for day in self {
             var info = result[day.date] ?? DayOffInfo()
@@ -75,6 +81,7 @@ extension Array where Element == VacationDay {
             } else {
                 info.absence += day.amount
                 info.reasons.append(day.reason)
+                if info.absenceStyle == nil { info.absenceStyle = styles.style(for: day.reason) }
             }
             result[day.date] = info
         }

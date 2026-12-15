@@ -323,7 +323,7 @@ final class AbsenceTests: XCTestCase {
     func testInfoSplitsVacationAndAbsence() {
         let start = Calendar.current.startOfDay(for: day)
         let info = [VacationDay(date: day, isHalfDay: true),
-                    VacationDay(date: day, isHalfDay: true, reason: "Sick leave")].infoByDay[start]
+                    VacationDay(date: day, isHalfDay: true, reason: "Sick leave")].infoByDay(styles: [:])[start]
         XCTAssertEqual(info?.vacation, 0.5)
         XCTAssertEqual(info?.absence, 0.5)
         XCTAssertEqual(info?.total, 1)
@@ -438,5 +438,34 @@ final class StatisticsTagTests: XCTestCase {
         XCTAssertEqual(report.tags.map(\.name), ["Home office", "", "Training"])
         XCTAssertEqual(report.tags.map(\.worked), [10 * 3600, 3 * 3600, 2 * 3600])
         XCTAssertEqual(report.worked, 13 * 3600, accuracy: 1)
+    }
+}
+
+final class AbsenceReasonTests: XCTestCase {
+    func testUnknownNamesGetTheDefaultLook() {
+        let reason = AbsenceReason(name: "Training")
+        XCTAssertEqual(reason.icon, AbsenceReason.defaultIcon)
+        XCTAssertEqual(reason.colorName, AbsenceReason.defaultColorName)
+    }
+
+    func testRemovedReasonsFallBackToTheDefaultLook() {
+        let styles = AbsenceReason.stylesByName([AbsenceReason(name: "Training", icon: "book.fill", colorName: "teal")])
+        XCTAssertEqual(styles.style(for: "Training").icon, "book.fill")
+        XCTAssertEqual(styles.style(for: "Gone").icon, AbsenceReason.defaultIcon)
+    }
+
+    func testRoundTripThroughJSON() throws {
+        let reasons = [AbsenceReason(name: "Training", icon: "book.fill", colorName: "teal")]
+        let decoded = try JSONDecoder().decode([AbsenceReason].self, from: JSONEncoder().encode(reasons))
+        XCTAssertEqual(decoded, reasons)
+    }
+
+    func testDayOffShowsTheReasonsLook() {
+        let day = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let styles = AbsenceReason.stylesByName([AbsenceReason(name: "Training", icon: "book.fill", colorName: "teal")])
+        let info = [VacationDay(date: day, reason: "Training")].infoByDay(styles: styles)[Calendar.current.startOfDay(for: day)]
+        XCTAssertEqual(info?.systemImage, "book.fill")
+        XCTAssertEqual(info?.absenceStyle?.colorName, "teal")
+        XCTAssertEqual(info?.showsAbsence, true)
     }
 }

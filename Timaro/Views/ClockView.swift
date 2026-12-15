@@ -65,9 +65,9 @@ struct ClockView: View {
         let progress = target > 0 ? todaySeconds / target : (todaySeconds > 0 ? 1 : 0)
 
         return VStack(spacing: 10) {
-            if let off = vacationDays.infoByDay[calendar.startOfDay(for: now)], off.total > 0 {
+            if let off = vacationDays.infoByDay()[calendar.startOfDay(for: now)], off.total > 0 {
                 Group {
-                    if off.absence > off.vacation {
+                    if off.showsAbsence {
                         Label("Today: \(off.title)", systemImage: off.systemImage)
                     } else {
                         Label(off.total >= 1 ? LocalizedStringKey("Vacation today") : "Half day off today",
@@ -75,7 +75,7 @@ struct ClockView: View {
                     }
                 }
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(off.absence > off.vacation ? Theme.absence : Theme.pause)
+                .foregroundStyle(off.color)
             }
 
             ProgressRing(progress: progress, lineWidth: 14) {

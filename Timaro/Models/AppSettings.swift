@@ -11,6 +11,8 @@ enum AppSettings {
         static let initialBalanceMinutes = "initialBalanceMinutes"
         /// Absence reasons other than vacation, e.g. sick leave ([String]).
         static let absenceReasons = "absenceReasons"
+        /// Absence reasons with icon and colour ([AbsenceReason] as JSON); replaces `absenceReasons`.
+        static let absenceReasonStyles = "absenceReasonStyles"
         /// Tags for shifts, e.g. home office ([String]).
         static let tags = "tags"
     }
@@ -49,15 +51,24 @@ enum AppSettings {
     private static func vacationKey(_ year: Int) -> String { "vacationAllowance.\(year)" }
 
     /// Reasons to choose from when entering a day off that is not vacation.
-    static var absenceReasons: [String] {
+    static var absenceReasons: [AbsenceReason] {
         get {
-            UserDefaults.standard.stringArray(forKey: Key.absenceReasons) ?? [
-                String(localized: "Sick leave"),
-                String(localized: "Paternity leave"),
-                String(localized: "Wedding leave")
-            ]
+            let defaults = UserDefaults.standard
+            if let data = defaults.data(forKey: Key.absenceReasonStyles),
+               let reasons = try? JSONDecoder().decode([AbsenceReason].self, from: data) {
+                return reasons
+            }
+            // Version 1.6 stored only the names.
+            if let names = defaults.stringArray(forKey: Key.absenceReasons) {
+                return names.map(AbsenceReason.init(name:))
+            }
+            return AbsenceReason.defaults
         }
-        set { UserDefaults.standard.set(newValue, forKey: Key.absenceReasons) }
+        set {
+            if let data = try? JSONEncoder().encode(newValue) {
+                UserDefaults.standard.set(data, forKey: Key.absenceReasonStyles)
+            }
+        }
     }
 
     /// Tags to choose from when entering or editing a shift.

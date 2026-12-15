@@ -78,6 +78,10 @@ extension Color {
         case "purple": .purple
         case "pink": .pink
         case "teal": .teal
+        case "red": .red
+        case "indigo": .indigo
+        case "brown": .brown
+        case "gray": .gray
         default: .blue
         }
     }

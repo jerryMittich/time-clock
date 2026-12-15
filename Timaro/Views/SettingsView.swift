@@ -39,7 +39,7 @@ struct SettingsView: View {
                         Label("Tags", systemImage: "tag")
                     }
                     NavigationLink {
-                        NameListView.absenceReasons
+                        AbsenceReasonsView()
                     } label: {
                         Label("Absence reasons", systemImage: "cross.case")
                     }

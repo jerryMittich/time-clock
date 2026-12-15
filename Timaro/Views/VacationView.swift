@@ -30,6 +30,7 @@ struct VacationView: View {
 
     var body: some View {
         let summary = VacationLedger.summary(daysInYear.vacationLedgerEntries, year: year, allowance: allowance)
+        let styles = AbsenceReason.stylesByName()
         let absenceDays = daysInYear.filter { !$0.isVacation }.reduce(0) { $0 + $1.amount }
 
         NavigationStack {
@@ -59,7 +60,7 @@ struct VacationView: View {
                 ForEach(months, id: \.month) { entry in
                     Section {
                         ForEach(entry.days) { day in
-                            row(day)
+                            row(day, style: day.isVacation ? nil : styles.style(for: day.reason))
                         }
                     } header: {
                         HStack {
@@ -124,8 +125,8 @@ struct VacationView: View {
     }
 
     /// A day off. Tapping it asks to delete it, with the dialog anchored at the row.
-    private func row(_ day: VacationItem) -> some View {
-        VacationRow(day: day)
+    private func row(_ day: VacationItem, style: AbsenceReason?) -> some View {
+        VacationRow(day: day, style: style)
             .contentShape(Rectangle())
             // No tap gesture while selecting, so taps select the row.
             .modifier(TapAction(enabled: !isSelecting) { deleting = day })
@@ -259,12 +260,14 @@ private struct VacationItem: Identifiable, Hashable {
 
 private struct VacationRow: View {
     let day: VacationItem
+    /// Look of the absence reason; nil for vacation.
+    let style: AbsenceReason?
 
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.title3)
-                .foregroundStyle(day.isVacation ? Theme.pause : Theme.absence)
+                .foregroundStyle(style?.color ?? Theme.pause)
                 .frame(width: 32)
             VStack(alignment: .leading, spacing: 2) {
                 Text(day.date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
@@ -281,7 +284,7 @@ private struct VacationRow: View {
     }
 
     private var icon: String {
-        if !day.isVacation { return "cross.case.fill" }
+        if let style { return style.icon }
         return day.isHalfDay ? "sun.haze.fill" : "sun.max.fill"
     }
 
@@ -332,8 +335,10 @@ struct AddVacationSheet: View {
                 if !reasons.isEmpty {
                     Section {
                         Picker("Type", selection: $reason) {
-                            Text("Vacation").tag("")
-                            ForEach(reasons, id: \.self) { Text($0).tag($0) }
+                            Label("Vacation", systemImage: "sun.max.fill").tag("")
+                            ForEach(reasons) { reason in
+                                Label(reason.name, systemImage: reason.icon).tag(reason.name)
+                            }
                         }
                     } footer: {
                         Text("Other absences lower that day's target like vacation, but don't count against your vacation allowance.")

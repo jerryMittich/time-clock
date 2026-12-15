@@ -413,7 +413,8 @@ struct StatisticsView: View {
     }
 
     private func daysOffSection(_ report: Statistics.Report) -> some View {
-        Section("Days off") {
+        let styles = AbsenceReason.stylesByName()
+        return Section("Days off") {
             if report.vacation > 0 {
                 LabeledContent {
                     Text(Formatters.days(report.vacation))
@@ -425,7 +426,12 @@ struct StatisticsView: View {
                 LabeledContent {
                     Text(Formatters.days(entry.value))
                 } label: {
-                    Label(entry.key, systemImage: "cross.case.fill")
+                    let style = styles.style(for: entry.key)
+                    Label {
+                        Text(entry.key)
+                    } icon: {
+                        Image(systemName: style.icon).foregroundStyle(style.color)
+                    }
                 }
             }
         }

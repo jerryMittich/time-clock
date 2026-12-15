@@ -83,7 +83,7 @@ enum DemoMode {
         }
         // Two sick days, to show absences other than vacation.
         if let sickStart = previousWeekday(before: today, daysBack: 50, calendar: calendar),
-           let reason = AppSettings.absenceReasons.first {
+           let reason = AppSettings.absenceReasons.first?.name {
             for offset in 0..<2 {
                 guard let day = calendar.date(byAdding: .day, value: offset, to: sickStart),
                       !calendar.isDateInWeekend(day), !vacationDays.contains(day) else { continue }

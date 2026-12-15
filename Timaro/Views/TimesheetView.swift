@@ -30,7 +30,7 @@ struct TimesheetView: View {
                                           vacation: vacationDays.byDay,
                                           initial: Double(initialBalanceMinutes * 60))
         let monthList = months
-        let daysOff = vacationDays.infoByDay
+        let daysOff = vacationDays.infoByDay()
 
         NavigationStack {
             VStack(spacing: 0) {
@@ -173,7 +173,7 @@ private struct MonthPage: View {
                 Section {
                     if let off = daysOff[day.date], off.total > 0 {
                         Label(off.title, systemImage: off.systemImage)
-                            .foregroundStyle(off.absence > off.vacation ? Theme.absence : Theme.pause)
+                            .foregroundStyle(off.color)
                     }
                     ForEach(sessionsByDay[day.date] ?? []) { session in
                         Button {
@@ -248,6 +248,7 @@ private struct WeekChartCard: View {
         /// Hours of the target covered by vacation and by other absences.
         var vacation: Double
         var absence: Double
+        var absenceStyle: AbsenceReason?
         var metTarget: Bool
         var id: Date { date }
     }
@@ -264,6 +265,7 @@ private struct WeekChartCard: View {
             let absence = min(1 - min(1, off.vacation), off.absence) * targetHours
             let dayTarget = TimeAccount.target(target, vacation: off.total) / 3600
             return Bar(date: date, worked: worked, vacation: vacation, absence: absence,
+                       absenceStyle: off.absenceStyle,
                        metTarget: worked > 0 && worked + 0.01 >= dayTarget)
         }
         let weekDays = bars.compactMap { byDay[$0.date] }
@@ -271,7 +273,12 @@ private struct WeekChartCard: View {
         let weekDelta = weekDays.filter { !$0.inProgress }.reduce(0) { $0 + $1.delta }
         let maxHours = max(targetHours + 1, bars.map { $0.worked + $0.vacation + $0.absence }.max() ?? 0)
         let showsVacation = bars.contains { $0.vacation > 0 }
-        let showsAbsence = bars.contains { $0.absence > 0 }
+        // One legend entry per absence reason shown this week, in its own colour.
+        let absenceStyles: [AbsenceReason] = bars
+            .compactMap { $0.absence > 0 ? $0.absenceStyle : nil }
+            .reduce(into: []) { styles, style in
+                if !styles.contains(where: { $0.name == style.name }) { styles.append(style) }
+            }
         let weekNumber = calendar.component(.weekOfYear, from: weekStart)
         let weekEnd = calendar.date(byAdding: .day, value: 6, to: weekStart) ?? weekStart
 
@@ -314,7 +321,7 @@ private struct WeekChartCard: View {
                     if bar.absence > 0 {
                         BarMark(x: .value("Day", bar.date, unit: .day),
                                 y: .value("Hours", bar.absence))
-                            .foregroundStyle(Theme.absence.gradient)
+                            .foregroundStyle((bar.absenceStyle?.color ?? Theme.absence).gradient)
                             .cornerRadius(6)
                     }
                 }
@@ -342,10 +349,12 @@ private struct WeekChartCard: View {
             }
             .frame(height: 170)
 
-            if showsVacation || showsAbsence {
+            if showsVacation || !absenceStyles.isEmpty {
                 HStack(spacing: 14) {
-                    if showsVacation { legend("Vacation", color: Theme.vacation) }
-                    if showsAbsence { legend("Absence", color: Theme.absence) }
+                    if showsVacation { legend(Text("Vacation"), color: Theme.vacation) }
+                    ForEach(absenceStyles) { style in
+                        legend(Text(style.name), color: style.color)
+                    }
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -367,12 +376,12 @@ private struct WeekChartCard: View {
     }
 }
 
-private func legend(_ title: LocalizedStringKey, color: Color) -> some View {
+private func legend(_ title: Text, color: Color) -> some View {
     HStack(spacing: 5) {
         RoundedRectangle(cornerRadius: 3)
             .fill(color)
             .frame(width: 10, height: 10)
-        Text(title)
+        title
     }
 }
 

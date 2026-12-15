@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Edits a list of names stored in the settings: absence reasons (sick leave, …) offered
-/// when entering a day off, or tags (home office, …) offered when editing a shift.
+/// Edits a list of names stored in the settings, e.g. the tags (home office, …) offered
+/// when editing a shift.
 struct NameListView: View {
     let title: LocalizedStringKey
     let systemImage: String
@@ -22,13 +22,6 @@ struct NameListView: View {
         self.footer = footer
         self.save = save
         _names = State(initialValue: names)
-    }
-
-    static var absenceReasons: NameListView {
-        NameListView(title: "Absence reasons", systemImage: "cross.case.fill", color: Theme.absence,
-                     placeholder: "New reason",
-                     footer: "Choose these when you enter a day off that isn't vacation. Absences lower that day's target like vacation, but don't count against your vacation allowance. Removing a reason keeps the days already entered with it.",
-                     names: AppSettings.absenceReasons) { AppSettings.absenceReasons = $0 }
     }
 
     static var tags: NameListView {

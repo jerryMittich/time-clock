@@ -54,6 +54,17 @@ jobs:
           printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
           echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
 
+      - name: Check version
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          # Stop before the archive when App Store Connect would refuse the upload because
+          # this version (or a higher one) is already approved for the App Store.
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet cryptography
+          VERSION=$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"/\1/p' project.yml)
+          BUNDLE_ID=$(sed -n 's/^ *PRODUCT_BUNDLE_IDENTIFIER: //p' project.yml | head -1)
+          "$RUNNER_TEMP/venv/bin/python" .github/scripts/check_version.py "$BUNDLE_ID" "$VERSION"
+
       - name: Generate project
         if: steps.secrets.outputs.ready == 'true'
         run: |

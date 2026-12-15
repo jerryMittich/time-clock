@@ -70,6 +70,10 @@ fertig; Apple verarbeitet den Build danach noch 10–30 Minuten.
 Jeder weitere Push auf `main` erzeugt automatisch einen neuen Build (Build-Nummer = Lauf-Nummer
 des Workflows). TestFlight-Builds laufen 90 Tage.
 
+Sobald eine Version im App Store freigegeben ist, nimmt App Store Connect für sie keine Builds
+mehr an. Der Workflow prüft das vor dem Bauen und bricht mit einem Hinweis ab; dann
+`MARKETING_VERSION` in `project.yml` erhöhen (z. B. 1.7.0 → 1.7.1 oder 1.8.0).
+
 Wie es danach weitergeht bis zur Veröffentlichung im App Store: [APP_STORE.md](APP_STORE.md).
 
 Solange die Secrets fehlen, überspringt der Workflow den Upload einfach (grüner Lauf mit Hinweis).
